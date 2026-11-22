@@ -1,0 +1,50 @@
+# Dependencies and builds
+node_modules/
+dist/
+dist-native/
+dev-dist/
+desktop/dist/
+release/
+desktop/out/
+
+# Local data (library, HD video cache)
+server/data/
+server/cache/
+
+# Third-party agent skills, restorable from skills-lock.json (npx skills)
+.claude/
+.agents/
+
+# Misc
+*.log
+.env
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+**/.env*
+!**/.env.example
+**/keystore.properties
+**/*.jks
+**/*.keystore
+**/*.pem
+**/*.p12
+
+# Android / Gradle generated files
+**/local.properties
+**/.gradle/
+**/build/
+**/.cxx/
+**/.externalNativeBuild/
+
+# IDE files
+.idea/
+.vscode/
+
+# Required Electron desktop build resources
+!desktop/build/
+!desktop/build/icon.png
+!desktop/build/icon.ico
+!desktop/build/icon-mac.png
+!desktop/build/collect.cjs
+!desktop/build/installer.nsh

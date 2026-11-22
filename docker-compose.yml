@@ -1,0 +1,24 @@
+# Musike on this computer: docker compose up -d, then open http://localhost:4180
+services:
+  musike:
+    image: ghcr.io/manish2001hardwin/melyqon-music:latest
+    # Or build it from this folder instead:
+    # build: .
+    container_name: melyqon-music
+    # Safe by default: the unauthenticated library API is reachable only from this machine.
+    # Change to "4180:4180" only when you intentionally trust every device on that network.
+    ports:
+      - "127.0.0.1:4180:4180"
+    volumes:
+      - melyqon-music-data:/data # library: playlists, favorites, history
+      - melyqon-music-cache:/cache # HD videos already downloaded
+    environment:
+      # Optional, see the README: cookies for YouTube's bot checks, region for search results.
+      # YTDLP_EXTRA_ARGS: "--cookies /data/cookies.txt"
+      # MUSIKE_LOCATION: "US"
+      MUSIKE_CACHE_MAX_MB: "2048"
+    restart: unless-stopped
+
+volumes:
+  melyqon-music-data:
+  melyqon-music-cache:
