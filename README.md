@@ -475,3 +475,4 @@ Melyqon Music is a project for **personal and educational use**. Playing YouTube
 MELYQON MUSIC is a branded fork of [Ernani Neto's Musike](https://github.com/Ernani1234/musike), based on source commit `41706772a4c1e774e3bf1731ca28711fa1529cf4` (v1.5.1). The upstream `LICENSE` file and original copyright/permission notices are preserved. This fork changes product branding and packaging; the playback engine and core application architecture are retained.
 
 The upstream project's legal notice still applies: this software does not grant rights to copyrighted recordings or authorize public redistribution of extracted streams. Review the applicable service terms and rights before use.
+"# melyqon-music-Finaly" 
