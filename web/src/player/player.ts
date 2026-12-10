@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { getT, useT } from "../i18n";
-import { api, capabilities, explainStreamError, streamSource, systemMedia, type ApiError, type ErrorCode } from "../lib/api";
+import { api, capabilities, explainStreamError, prepareRetry, streamSource, systemMedia, type ApiError, type ErrorCode } from "../lib/api";
 import { createAudio } from "../lib/audio";
 import { shuffled } from "../lib/format";
 import { personalizeRadio } from "./recommendations";
@@ -318,6 +318,7 @@ export const usePlayer = create<PlayerState>((set, get) => {
     const url = media.currentSrc || media.src;
     if (capabilities.retryOnError && retriedToken !== mine) {
       const at = media.currentTime || get().position;
+      prepareRetry(url);
       load(get().index, { startAt: at, autoplay: true });
       retriedToken = token;
       return;
