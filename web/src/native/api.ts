@@ -14,7 +14,7 @@ import {
 } from "../../../server/src/browse";
 import { msg, tr, type MsgKey } from "../../../server/src/i18n";
 import * as library from "../../../server/src/library";
-import { findVideoFor, radio, search, suggestions } from "../../../server/src/search";
+import { findVideoFor, radio, resetSessions, search, suggestions } from "../../../server/src/search";
 import { HttpError, VIDEO_ID } from "../../../server/src/types";
 import { getLang, getT } from "../i18n";
 import { ApiError, type MusikeApi, type SystemInfo } from "../lib/apiTypes";
@@ -118,8 +118,15 @@ export const api: MusikeApi = {
 /** On the phone, the media element plays YouTube's stream directly: resolved here, no proxy needed. */
 export const streamSource = (id: string): Promise<string> => resolveAudio(id).then((r) => r.url);
 
+/** Before a quiet retry of a dead stream: forget its URL and renew the YouTube session. */
+export function prepareRetry(url: string) {
+  forgetUrl(url);
+  resetSessions();
+}
+
 export async function explainStreamError(url: string): Promise<{ message: string }> {
   forgetUrl(url);
+  resetSessions(); // the next track starts with a fresh session instead of the one that just failed
   return { message: navigator.onLine ? getT().player.streamFailed : getT().player.offline };
 }
 
