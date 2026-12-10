@@ -34,6 +34,11 @@ export async function withClient<T>(fn: (yt: Innertube) => Promise<T>, lang?: La
   }
 }
 
+/** Drops stored YouTube sessions so the next request gets fresh visitorData. */
+export function resetSessions() {
+  clients.clear();
+}
+
 export function sized(url: string | undefined, px: number): string {
   if (!url) return "";
   // googleusercontent / ggpht thumbnails encode their size after "="
