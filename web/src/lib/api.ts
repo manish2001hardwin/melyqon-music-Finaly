@@ -95,6 +95,8 @@ export async function saveFile(name: string, text: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+/** Only the Android build resolves streams itself, so only it has anything to renew before a retry. */
+export const prepareRetry = (_url: string) => {};
 
 /** Only the Android app needs its own bridge to the system's media controls. */
 export const systemMedia: SystemMedia | null = null;
