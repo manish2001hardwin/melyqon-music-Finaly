@@ -1,5 +1,5 @@
 import type { Lang } from "./i18n.js";
-import { text, withClient } from "./search.js";
+import { resetSessions, text, withClient } from "./search.js";
 
 /**
  * A track's audio asked straight from YouTube's API, without yt-dlp. The Android app plays it this way, and the
