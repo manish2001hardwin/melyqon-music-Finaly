@@ -94,7 +94,16 @@ function saveIndex(): Promise<void> {
 
 const publicFile = ({ track, size, at }: Entry): DownloadedFile => ({ track, size, at });
 
-/** Bytes in a base64 string. */
+/**
+ * Android hands binary responses over as base64 wrapped in lines (and some versions add a "data:…;base64," prefix).
+ * Only the base64 characters count, both for the byte count and for writing the file.
+ */
+function cleanBase64(raw: string): string {
+  const comma = raw.startsWith("data:") ? raw.indexOf(",") : -1;
+  return (comma >= 0 ? raw.slice(comma + 1) : raw).replace(/\s+/g, "");
+}
+
+/** Bytes in a (clean) base64 string. */
 function base64Bytes(b64: string): number {
   const pad = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
   return Math.floor((b64.length * 3) / 4) - pad;
@@ -136,11 +145,17 @@ async function getPiece(url: string, from: number): Promise<Piece> {
   if (res.status === 416) return { data: "", bytes: 0, total: 0, whole: false, past: true };
   if (res.status === 403 || res.status === 410 || res.status === 401) throw new Refused(`HTTP ${res.status}`);
   if (res.status !== 200 && res.status !== 206) throw new Error(`HTTP ${res.status}`);
-  const data = typeof res.data === "string" ? res.data : "";
+  if (typeof res.data !== "string") throw new Error("The phone returned data in an unexpected format.");
+  const data = cleanBase64(res.data);
   const bytes = base64Bytes(data);
   if (res.status === 200) return { data, bytes, total: bytes, whole: true, past: false };
   // "bytes 0-1048575/4123456"
-  const total = Number(/\/(\d+)\s*$/.exec(header(res.headers, "content-range") ?? "")?.[1] ?? 0);
+  const range = /bytes\s+(\d+)-(\d+)\/(\d+|\*)/.exec(header(res.headers, "content-range") ?? "");
+  if (range && (Number(range[1]) !== from || Number(range[2]) - Number(range[1]) + 1 !== bytes)) {
+    // What arrived isn't the piece that was asked for (or isn't all of it): never write it into the file.
+    throw new Error(`Corrupt piece: expected ${range[1]}-${range[2]}, got ${bytes} bytes from ${from}.`);
+  }
+  const total = Number(range?.[3] ?? 0) || 0;
   return { data, bytes, total, whole: false, past: false };
 }
 
@@ -220,7 +235,7 @@ async function download(track: Track, onProgress: (fraction: number) => void, si
 
     checkAborted(signal);
     const { size } = await Filesystem.stat({ path: part, ...where });
-    if (!size || (total && size !== total)) throw new Error("The download was incomplete.");
+    if (!size || (total && size !== total)) throw new Error(`The download was incomplete (${size} of ${total || "?"} bytes).`);
     await removeQuietly(file);
     await Filesystem.rename({ from: part, to: file, directory: Directory.Data, toDirectory: Directory.Data });
 

@@ -1,4 +1,6 @@
 import {
+  CheckCircleIcon,
+  DownloadSimpleIcon,
   HeartIcon,
   MusicNotesIcon,
   PauseIcon,
@@ -20,6 +22,7 @@ import { capabilities } from "../lib/api";
 import { cn, formatTime } from "../lib/format";
 import type { Track } from "../lib/types";
 import { usePlayer } from "../player/player";
+import { useDownloads } from "../stores/downloads";
 import { useLibrary } from "../stores/library";
 import { IconButton, PlayDisc } from "./IconButton";
 import { Slider } from "./Slider";
@@ -155,6 +158,66 @@ export function FavoriteButton({ track, size = "md" }: { track: Track | null; si
       onClick={() => track && void toggle(track)}
     >
       <HeartIcon size={size === "lg" ? 24 : 19} weight={isFavorite ? "fill" : "regular"} />
+    </IconButton>
+  );
+}
+
+/** A ring that fills as a download progresses. Without progress yet (0) it spins instead. */
+function ProgressRing({ value, size }: { value: number; size: number }) {
+  const r = 9;
+  const circumference = 2 * Math.PI * r;
+  const shown = value > 0 ? Math.min(1, value) : 0.25;
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={cn(value <= 0 && "animate-spin")} aria-hidden="true">
+      <circle cx="12" cy="12" r={r} stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+      <circle
+        cx="12"
+        cy="12"
+        r={r}
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={circumference * (1 - shown)}
+        transform="rotate(-90 12 12)"
+      />
+    </svg>
+  );
+}
+
+/**
+ * Offline copy of the playing track (Android): a download arrow, a progress ring while it downloads (tap to cancel),
+ * and a check once it is saved (tap to remove). Absent where downloads aren't available.
+ */
+export function DownloadButton({ track, size = "md" }: { track: Track | null; size?: "sm" | "md" | "lg" }) {
+  const downloaded = useDownloads((s) => !!track && s.sizes[track.id] !== undefined);
+  // -1 when nothing is running for this track, otherwise 0..1
+  const progress = useDownloads((s) => (track && s.jobs[track.id] ? s.jobs[track.id].progress : -1));
+  const t = useT();
+  if (!capabilities.downloads) return null;
+  const busy = progress >= 0;
+  const iconSize = size === "lg" ? 24 : 19;
+  return (
+    <IconButton
+      label={downloaded ? t.downloads.remove : busy ? t.downloads.cancel : t.downloads.download}
+      active={downloaded || busy}
+      size={size}
+      disabled={!track}
+      onClick={() => {
+        if (!track) return;
+        const downloads = useDownloads.getState();
+        if (downloaded) void downloads.remove(track.id);
+        else if (busy) downloads.cancel(track.id);
+        else downloads.download(track);
+      }}
+    >
+      {busy ? (
+        <ProgressRing value={progress} size={iconSize} />
+      ) : downloaded ? (
+        <CheckCircleIcon size={iconSize} weight="fill" />
+      ) : (
+        <DownloadSimpleIcon size={iconSize} />
+      )}
     </IconButton>
   );
 }
