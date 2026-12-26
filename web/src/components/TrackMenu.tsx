@@ -1,5 +1,7 @@
 import {
   ArrowSquareOutIcon,
+  CheckCircleIcon,
+  DownloadSimpleIcon,
   HeartIcon,
   ListPlusIcon,
   PlayIcon,
@@ -7,14 +9,17 @@ import {
   QueueIcon,
   RadioIcon,
   TrashIcon,
+  XIcon,
 } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MD, useMediaQuery } from "../hooks/useMediaQuery";
 import { useT } from "../i18n";
+import { capabilities } from "../lib/api";
 import { cn } from "../lib/format";
 import { usePlayer } from "../player/player";
+import { useDownloads } from "../stores/downloads";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
 import { Artwork } from "./Artwork";
@@ -42,6 +47,8 @@ export function TrackMenu() {
   const close = useUi((s) => s.closeMenu);
   const openAddToPlaylist = useUi((s) => s.openAddToPlaylist);
   const isFavorite = useLibrary((s) => (menu ? s.favorites.some((t) => t.id === menu.track.id) : false));
+  const isDownloaded = useDownloads((s) => (menu ? s.sizes[menu.track.id] !== undefined : false));
+  const isDownloading = useDownloads((s) => (menu ? !!s.jobs[menu.track.id] : false));
   const isMd = useMediaQuery(MD);
   const box = useRef<HTMLDivElement>(null);
   const t = useT();
@@ -96,6 +103,23 @@ export function TrackMenu() {
       <Item icon={<PlaylistIcon size={18} />} onClick={() => openAddToPlaylist([menu.track])}>
         {t.trackMenu.addToPlaylist}
       </Item>
+      {capabilities.downloads &&
+        (isDownloaded ? (
+          <Item
+            icon={<CheckCircleIcon size={18} weight="fill" className="text-accent-text" />}
+            onClick={run(() => void useDownloads.getState().remove(menu.track.id))}
+          >
+            {t.downloads.remove}
+          </Item>
+        ) : isDownloading ? (
+          <Item icon={<XIcon size={18} />} onClick={run(() => useDownloads.getState().cancel(menu.track.id))}>
+            {t.downloads.cancel}
+          </Item>
+        ) : (
+          <Item icon={<DownloadSimpleIcon size={18} />} onClick={run(() => useDownloads.getState().download(menu.track))}>
+            {t.downloads.download}
+          </Item>
+        ))}
       {menu.playlistId && (
         <Item
           danger

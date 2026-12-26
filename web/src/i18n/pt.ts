@@ -53,6 +53,7 @@ export const pt: Messages = {
     favorites: "Favoritas",
     recentlyPlayed: "Tocadas recentemente",
     history: "Histórico",
+    downloads: "Downloads",
   },
 
   home: {
@@ -77,6 +78,7 @@ export const pt: Messages = {
     labelPlaylist: "Playlist",
     labelFavorites: "Coleção",
     labelHistory: "Histórico",
+    labelDownloads: "Offline",
     notFoundTitle: "Playlist não encontrada",
     notFoundBody: "Ela pode ter sido excluída.",
     goToLibrary: "Ir para a Biblioteca",
@@ -201,6 +203,32 @@ export const pt: Messages = {
     fullscreen: "Tela cheia",
     exitFullscreen: "Sair da tela cheia",
     close: "Fechar vídeo (Esc)",
+  },
+
+  downloads: {
+    download: "Baixar",
+    remove: "Remover download",
+    cancel: "Cancelar download",
+    downloaded: "Baixada para ouvir offline",
+    downloadAll: "Baixar tudo",
+    allDownloaded: "Tudo aqui já foi baixado",
+    started: (title) => `Baixando "${title}"…`,
+    startedMany: (n) => `Baixando ${count(n, "faixa", "faixas")}…`,
+    done: (title) => `"${title}" está disponível offline`,
+    doneMany: (n) => `${count(n, "faixa", "faixas")} disponíveis offline`,
+    failed: (title, why) => `Não foi possível baixar "${title}". ${why}`,
+    someFailed: (done, failed) => `${done} baixadas, ${failed} com falha. Tente de novo as que falharam.`,
+    unknownError: "Algo deu errado. Tente de novo daqui a pouco.",
+    offline: "Você está sem internet. Conecte-se para baixar músicas.",
+    removed: "Download removido",
+    removedAll: "Downloads removidos",
+    emptyTitle: "Nenhum download ainda",
+    emptyBody: "Abra o menu de uma faixa e toque em Baixar. As músicas baixadas tocam sem internet.",
+    removeAll: "Remover todos os downloads",
+    removeAllTitle: "Remover todos os downloads?",
+    removeAllBody: (n) => `${count(n, "faixa", "faixas")} serão apagadas deste celular. Você pode baixá-las de novo depois.`,
+    removeAllConfirm: "Remover tudo",
+    progress: (percent) => `Baixando ${percent}%`,
   },
 
   trackMenu: {

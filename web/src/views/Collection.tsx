@@ -1,4 +1,14 @@
-import { DotsThreeIcon, MagnifyingGlassIcon, PauseIcon, PencilSimpleIcon, PlayIcon, ShuffleIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  MagnifyingGlassIcon,
+  PauseIcon,
+  PencilSimpleIcon,
+  PlayIcon,
+  ShuffleIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Cover, type CoverKind } from "../components/Cover";
@@ -8,11 +18,14 @@ import { Modal } from "../components/Modal";
 import { EmptyState, PageHeader } from "../components/Page";
 import { TrackList } from "../components/TrackList";
 import { useT } from "../i18n";
-import { shuffled } from "../lib/format";
+import { capabilities } from "../lib/api";
+import { formatBytes, shuffled } from "../lib/format";
 import { paths } from "../lib/routes";
 import type { Track } from "../lib/types";
 import { usePlayer } from "../player/player";
+import { useDownloads } from "../stores/downloads";
 import { useLibrary } from "../stores/library";
+import { toast } from "../stores/ui";
 
 interface Props {
   kind: CoverKind;
@@ -30,13 +43,25 @@ export default function Collection({ kind }: Props) {
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [confirmRemoveAll, setConfirmRemoveAll] = useState(false);
+  const downloaded = useDownloads((s) => s.tracks);
+  const sizes = useDownloads((s) => s.sizes);
+  const jobs = useDownloads((s) => s.jobs);
   const t = useT();
 
   const playlist = kind === "playlist" ? lib.playlists.find((p) => p.id === id) : undefined;
-  const tracks: Track[] = kind === "favorites" ? lib.favorites : kind === "history" ? lib.history : playlist?.tracks ?? [];
-  const name = kind === "favorites" ? t.nav.favorites : kind === "history" ? t.nav.recentlyPlayed : playlist?.name ?? "";
+  const tracks: Track[] =
+    kind === "favorites" ? lib.favorites : kind === "history" ? lib.history : kind === "downloads" ? downloaded : playlist?.tracks ?? [];
+  const name =
+    kind === "favorites" ? t.nav.favorites : kind === "history" ? t.nav.recentlyPlayed : kind === "downloads" ? t.nav.downloads : playlist?.name ?? "";
   const label =
-    kind === "playlist" ? t.collection.labelPlaylist : kind === "favorites" ? t.collection.labelFavorites : t.collection.labelHistory;
+    kind === "playlist"
+      ? t.collection.labelPlaylist
+      : kind === "favorites"
+        ? t.collection.labelFavorites
+        : kind === "downloads"
+          ? t.collection.labelDownloads
+          : t.collection.labelHistory;
 
   if (kind === "playlist" && !playlist) {
     if (lib.status !== "ready") return <PageHeader />;
@@ -58,6 +83,11 @@ export default function Collection({ kind }: Props) {
   }
 
   const total = tracks.reduce((sum, t) => sum + (t.duration || 0), 0);
+  const diskSize = kind === "downloads" ? tracks.reduce((sum, t) => sum + (sizes[t.id] ?? 0), 0) : 0;
+  // What "Download all" would still fetch; once nothing is missing the button shows a check instead.
+  const missing = tracks.filter((t) => sizes[t.id] === undefined && !jobs[t.id]);
+  const allDownloaded = tracks.length > 0 && tracks.every((t) => sizes[t.id] !== undefined);
+  const canDownloadAll = capabilities.downloads && (kind === "playlist" || kind === "favorites") && tracks.length > 0;
   // The queue holds exactly these tracks, so this collection is the current playback context.
   const isThisPlaying = tracks.length > 0 && queue.length === tracks.length && queue.every((t) => tracks.some((x) => x.id === t.id));
   const playing = isThisPlaying && (status === "playing" || status === "loading");
@@ -81,6 +111,7 @@ export default function Collection({ kind }: Props) {
             <p className="font-mono text-[13px] text-fg-2">
               {t.common.tracks(tracks.length)}
               {total > 0 && <> · {t.time.total(total)}</>}
+              {diskSize > 0 && <> · {formatBytes(diskSize)}</>}
             </p>
           </div>
         </div>
@@ -106,6 +137,21 @@ export default function Collection({ kind }: Props) {
         >
           <ShuffleIcon size={24} />
         </IconButton>
+        {canDownloadAll && (
+          <IconButton
+            label={allDownloaded ? t.downloads.allDownloaded : t.downloads.downloadAll}
+            size="lg"
+            active={allDownloaded}
+            onClick={() => (allDownloaded ? toast(t.downloads.allDownloaded) : useDownloads.getState().download(missing))}
+          >
+            {allDownloaded ? <CheckCircleIcon size={24} weight="fill" /> : <DownloadSimpleIcon size={24} />}
+          </IconButton>
+        )}
+        {kind === "downloads" && tracks.length > 0 && (
+          <IconButton label={t.downloads.removeAll} size="lg" onClick={() => setConfirmRemoveAll(true)}>
+            <TrashIcon size={24} />
+          </IconButton>
+        )}
         {kind === "playlist" && (
           <IconButton label={t.collection.more} size="lg" onClick={() => setMoreOpen(true)}>
             <DotsThreeIcon size={26} weight="bold" />
@@ -119,13 +165,15 @@ export default function Collection({ kind }: Props) {
         ) : (
           <EmptyState
             icon={<MagnifyingGlassIcon size={28} />}
-            title={kind === "history" ? t.collection.emptyHistory : t.collection.empty}
+            title={kind === "history" ? t.collection.emptyHistory : kind === "downloads" ? t.downloads.emptyTitle : t.collection.empty}
             body={
               kind === "favorites"
                 ? t.collection.emptyFavoritesBody
                 : kind === "history"
                   ? t.collection.emptyHistoryBody
-                  : t.collection.emptyPlaylistBody
+                  : kind === "downloads"
+                    ? t.downloads.emptyBody
+                    : t.collection.emptyPlaylistBody
             }
             action={
               <Link to={paths.search} className="mt-2 h-11 rounded-full bg-accent px-6 text-sm leading-[44px] font-semibold text-accent-ink">
@@ -135,6 +183,25 @@ export default function Collection({ kind }: Props) {
           />
         )}
       </div>
+
+      <Modal open={confirmRemoveAll} onClose={() => setConfirmRemoveAll(false)} title={t.downloads.removeAllTitle}>
+        <p className="text-sm text-fg-2">{t.downloads.removeAllBody(tracks.length)}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" onClick={() => setConfirmRemoveAll(false)} className="h-11 rounded-full px-5 text-sm font-medium text-fg-2 hover:text-fg">
+            {t.common.cancel}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmRemoveAll(false);
+              void useDownloads.getState().removeAll();
+            }}
+            className="h-11 rounded-full bg-danger px-6 text-sm font-semibold text-white"
+          >
+            {t.downloads.removeAllConfirm}
+          </button>
+        </div>
+      </Modal>
 
       {playlist && (
         <>

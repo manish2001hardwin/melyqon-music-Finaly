@@ -58,6 +58,7 @@ export const en = {
     favorites: "Favorites",
     recentlyPlayed: "Recently played",
     history: "History",
+    downloads: "Downloads",
   },
 
   home: {
@@ -82,6 +83,7 @@ export const en = {
     labelPlaylist: "Playlist",
     labelFavorites: "Collection",
     labelHistory: "History",
+    labelDownloads: "Offline",
     notFoundTitle: "Playlist not found",
     notFoundBody: "It may have been deleted.",
     goToLibrary: "Go to Library",
@@ -207,6 +209,32 @@ export const en = {
     fullscreen: "Full screen",
     exitFullscreen: "Exit full screen",
     close: "Close video (Esc)",
+  },
+
+  downloads: {
+    download: "Download",
+    remove: "Remove download",
+    cancel: "Cancel download",
+    downloaded: "Downloaded for offline listening",
+    downloadAll: "Download all",
+    allDownloaded: "Everything here is already downloaded",
+    started: (title: string) => `Downloading "${title}"…`,
+    startedMany: (n: number) => `Downloading ${count(n, "track", "tracks")}…`,
+    done: (title: string) => `"${title}" is ready offline`,
+    doneMany: (n: number) => `${count(n, "track", "tracks")} ready offline`,
+    failed: (title: string, why: string) => `Couldn't download "${title}". ${why}`,
+    someFailed: (done: number, failed: number) => `${done} downloaded, ${failed} failed. Try the failed ones again.`,
+    unknownError: "Something went wrong. Try again in a moment.",
+    offline: "You're offline. Connect to the internet to download music.",
+    removed: "Download removed",
+    removedAll: "Downloads removed",
+    emptyTitle: "No downloads yet",
+    emptyBody: "Open a track's menu and tap Download. Downloaded songs play without internet.",
+    removeAll: "Remove all downloads",
+    removeAllTitle: "Remove all downloads?",
+    removeAllBody: (n: number) => `${count(n, "track", "tracks")} will be deleted from this phone. You can download them again later.`,
+    removeAllConfirm: "Remove all",
+    progress: (percent: number) => `Downloading ${percent}%`,
   },
 
   trackMenu: {

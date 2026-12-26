@@ -1,6 +1,7 @@
 import {
   BooksIcon,
   ClockCounterClockwiseIcon,
+  DownloadSimpleIcon,
   GearSixIcon,
   HeartIcon,
   HouseIcon,
@@ -10,9 +11,11 @@ import {
 import { useState, type ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router";
 import { useT } from "../i18n";
+import { capabilities } from "../lib/api";
 import { cn } from "../lib/format";
 import { paths } from "../lib/routes";
 import { useAppearance } from "../stores/appearance";
+import { useDownloads } from "../stores/downloads";
 import { useLibrary } from "../stores/library";
 import { needsAttention, useSystem } from "../stores/system";
 import { useUi } from "../stores/ui";
@@ -97,6 +100,7 @@ export function Rail() {
   const sidebarPlaylists = useAppearance((s) => s.sidebarPlaylists);
   const playlists = useLibrary((s) => s.playlists);
   const favorites = useLibrary((s) => s.favorites);
+  const downloadCount = useDownloads((s) => s.tracks.length);
   const createPlaylist = useLibrary((s) => s.createPlaylist);
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
@@ -161,6 +165,13 @@ export function Rail() {
               <ClockCounterClockwiseIcon size={20} />
             </span>
           </RailLink>
+          {capabilities.downloads && (
+            <RailLink to={paths.downloads} label={t.nav.downloads} sub={t.common.tracks(downloadCount)}>
+              <span className="grid size-full place-items-center bg-accent-soft text-accent-text">
+                <DownloadSimpleIcon size={20} weight="bold" />
+              </span>
+            </RailLink>
+          )}
           {sidebarPlaylists && playlists.map((p) => (
             <RailLink key={p.id} to={paths.playlist(p.id)} label={p.name} sub={t.common.tracks(p.tracks.length)}>
               <Artwork src={p.tracks[0]?.thumb} className="size-full" iconSize={18} />

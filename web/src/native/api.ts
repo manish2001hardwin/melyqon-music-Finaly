@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import {
@@ -21,6 +22,7 @@ import { ApiError, type MusikeApi, type SystemInfo } from "../lib/apiTypes";
 import "./android";
 import { media } from "./media";
 import { nativeStorage } from "./storage";
+import { localAudioUrl, savedCopyFailed, savedTrack } from "./downloads";
 import { forgetUrl, resolveAudio } from "./streams";
 
 // The Android backend: the Musike server's own code (search, genres, artists, albums, library), running on the
@@ -87,6 +89,9 @@ export const api: MusikeApi = {
   prepare: (id, signal) =>
     call(async () => {
       if (!VIDEO_ID.test(id)) throw fail(400, "invalidVideoId");
+      // A downloaded track plays from the phone: nothing to look up (and it must work offline).
+      const saved = await savedTrack(id);
+      if (saved) return { id, title: saved.title, duration: saved.duration, hasSdVideo: false };
       const r = await resolveAudio(id);
       return { id, title: r.title, duration: r.duration, hasSdVideo: false };
     }, signal),
@@ -115,16 +120,21 @@ export const api: MusikeApi = {
   },
 };
 
-/** On the phone, the media element plays YouTube's stream directly: resolved here, no proxy needed. */
-export const streamSource = (id: string): Promise<string> => resolveAudio(id).then((r) => r.url);
+/**
+ * On the phone, the media element plays the downloaded copy when there is one (so it works offline), and otherwise
+ * YouTube's stream directly: resolved here, no proxy needed.
+ */
+export const streamSource = async (id: string): Promise<string> => (await localAudioUrl(id)) ?? (await resolveAudio(id)).url;
 
 /** Before a quiet retry of a dead stream: forget its URL and renew the YouTube session. */
 export function prepareRetry(url: string) {
+  savedCopyFailed(url);
   forgetUrl(url);
   resetSessions();
 }
 
 export async function explainStreamError(url: string): Promise<{ message: string }> {
+  savedCopyFailed(url);
   forgetUrl(url);
   resetSessions(); // the next track starts with a fresh session instead of the one that just failed
   return { message: navigator.onLine ? getT().player.streamFailed : getT().player.offline };
@@ -138,4 +148,7 @@ export async function saveFile(name: string, text: string) {
 
 export const systemMedia = media;
 
-export const capabilities = { video: false, engineSettings: false, retryOnError: true };
+/** Songs can be saved for offline listening on Android. iOS plays through its own native player, which can't read them. */
+export const capabilities = { video: false, engineSettings: false, retryOnError: true, downloads: Capacitor.getPlatform() === "android" };
+
+export { downloader } from "./downloads";

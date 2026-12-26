@@ -2,6 +2,7 @@ import { getLang, getT } from "../i18n";
 import {
   ApiError,
   type Channel,
+  type Downloader,
   type ErrorCode,
   type ImportResult,
   type MusikeApi,
@@ -95,14 +96,24 @@ export async function saveFile(name: string, text: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
 /** Only the Android build resolves streams itself, so only it has anything to renew before a retry. */
 export const prepareRetry = (_url: string) => {};
 
 /** Only the Android app needs its own bridge to the system's media controls. */
 export const systemMedia: SystemMedia | null = null;
 
-/** What this build can do. The Android build has no video yet, no yt-dlp to manage, and retries expired streams. */
-export const capabilities = { video: true, engineSettings: true, retryOnError: false };
+/** What this build can do. The Android build has no video yet, no yt-dlp to manage, retries expired streams and saves songs offline. */
+export const capabilities = { video: true, engineSettings: true, retryOnError: false, downloads: false };
+
+/** Offline downloads exist only in the Android app. */
+export const downloader: Downloader = {
+  list: async () => [],
+  download: async () => {
+    throw new ApiError(400, "Downloads are only available in the Android app.");
+  },
+  remove: async () => {},
+};
 
 /** Media elements hide the HTTP error body; fetch it to show the real reason. */
 export async function explainStreamError(url: string): Promise<{ message: string; code?: ErrorCode }> {

@@ -1,10 +1,11 @@
-import { ClockIcon, DotsThreeIcon, HeartIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, ClockIcon, DotsThreeIcon, HeartIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { memo, type MouseEvent } from "react";
 import { useT } from "../i18n";
 import { cn, formatTime } from "../lib/format";
 import type { Track } from "../lib/types";
 import { selectCurrent, usePlayer } from "../player/player";
 import { useAppearance } from "../stores/appearance";
+import { useDownloads } from "../stores/downloads";
 import { useLibrary } from "../stores/library";
 import { useUi } from "../stores/ui";
 import { Artwork } from "./Artwork";
@@ -23,6 +24,9 @@ const TrackRow = memo(function TrackRow({ track, position, onPlay, playlistId, s
   const isPlaying = usePlayer((s) => s.status === "playing" || s.status === "loading");
   const isFavorite = useLibrary((s) => s.favorites.some((t) => t.id === track.id));
   const toggleFavorite = useLibrary((s) => s.toggleFavorite);
+  const isDownloaded = useDownloads((s) => s.sizes[track.id] !== undefined);
+  // -1: not downloading; otherwise 0..100.
+  const downloadPercent = useDownloads((s) => (s.jobs[track.id] ? Math.round(s.jobs[track.id].progress * 100) : -1));
   const openMenu = useUi((s) => s.openMenu);
   const t = useT();
 
@@ -69,6 +73,12 @@ const TrackRow = memo(function TrackRow({ track, position, onPlay, playlistId, s
           {track.title}
         </p>
         <p className="mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-fg-2">
+          {isDownloaded && <CheckCircleIcon size={13} weight="fill" className="shrink-0 text-accent-text" aria-label={t.downloads.downloaded} />}
+          {downloadPercent >= 0 && (
+            <span className="shrink-0 font-mono text-[11px] text-accent-text tabular-nums" aria-label={t.downloads.progress(downloadPercent)}>
+              {downloadPercent}%
+            </span>
+          )}
           {track.kind === "video" && <VideoCameraIcon size={13} className="shrink-0 text-fg-3" aria-label={t.common.video} />}
           <span className="truncate">{track.artist || t.common.youtube}</span>
         </p>

@@ -65,6 +65,23 @@ export interface SystemMedia {
   onAction(handler: (action: "play" | "pause" | "next" | "previous" | "seek" | "toggle", position?: number) => void): void;
 }
 
+/** A track saved on the phone for offline listening. */
+export interface DownloadedFile {
+  track: Track;
+  /** Bytes on disk. */
+  size: number;
+  /** When the download finished (ms). */
+  at: number;
+}
+
+/** Offline copies of tracks. Only the Android build has one that does anything (see native/downloads.ts). */
+export interface Downloader {
+  list(): Promise<DownloadedFile[]>;
+  /** Saves the track's audio. `onProgress` gets 0..1; aborting `signal` stops it and removes what was written. */
+  download(track: Track, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<DownloadedFile>;
+  remove(id: string): Promise<void>;
+}
+
 export interface MusikeApi {
   search(q: string, type: "song" | "video", signal?: AbortSignal): Promise<Track[]>;
   suggest(q: string, signal?: AbortSignal): Promise<string[]>;
